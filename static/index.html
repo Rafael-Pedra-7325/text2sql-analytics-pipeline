@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQLPulse — Pipeline Text-to-SQL, Pandas &amp; AutoChart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-glow glow-cyan"></div>
+  <div class="ambient-glow glow-violet"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+            <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"></path>
+            <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">SQLPulse <span class="version-pill">v1.0</span></div>
+          <div class="brand-sub">Python • SQL • Pandas ETL • Matplotlib AutoChart</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="studio" type="button">
+          <span>⚡ Estúdio Text-to-SQL</span>
+        </button>
+        <button class="nav-tab" data-tab="benchmark" type="button">
+          <span>📊 Benchmark (p50 / p95)</span>
+        </button>
+        <button class="nav-tab" data-tab="sandbox" type="button">
+          <span>🛡️ Schema &amp; Guardião SQL</span>
+        </button>
+      </nav>
+
+      <div class="status-cluster">
+        <span class="status-dot"></span>
+        <span id="engine-status-text">SQLite Read-Only • Guard Ativo</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- ==================== TAB 1: TEXT-TO-SQL STUDIO ==================== -->
+    <section id="tab-studio" class="tab-panel active">
+      <div class="glass-card command-card">
+        <div class="command-header">
+          <div>
+            <h1>Consulta Analítica em Linguagem Natural</h1>
+            <p>Tradução semântica para SQL validado, transformação estatística em Pandas e renderização automática em Matplotlib HD.</p>
+          </div>
+          <div class="db-mini-stats" id="db-mini-stats"></div>
+        </div>
+
+        <form id="nl-query-form" class="query-bar">
+          <div class="input-wrapper">
+            <span class="input-prefix">NL▸SQL</span>
+            <input
+              type="text"
+              id="nl-query-input"
+              placeholder="Ex: Receita e lucro mensal em 2026, Top 8 produtos com maior receita..."
+              autocomplete="off"
+              required
+            />
+          </div>
+
+          <select id="chart-type-select" class="control-select" title="Tipo de Gráfico">
+            <option value="auto">Gráfico: Auto-Detect</option>
+            <option value="bar">Barras Verticais</option>
+            <option value="hbar">Ranking Horizontal</option>
+            <option value="line">Série Temporal (Linha)</option>
+            <option value="donut">Participação (Donut)</option>
+            <option value="scatter">Correlação (Scatter)</option>
+            <option value="histogram">Distribuição (Histograma)</option>
+          </select>
+
+          <button type="submit" id="run-query-btn" class="btn-primary">
+            <span>Executar Pipeline</span>
+          </button>
+        </form>
+
+        <div class="prompt-chips-row">
+          <span class="chips-label">Consultas sugeridas:</span>
+          <div id="sample-chips" class="chips-container"></div>
+        </div>
+      </div>
+
+      <div id="studio-error-banner" class="error-banner hidden"></div>
+
+      <div id="telemetry-strip" class="telemetry-strip hidden">
+        <div class="telemetry-step">
+          <span class="step-num">01</span>
+          <div>
+            <span class="step-name">Text-to-SQL</span>
+            <strong id="t-translate">0.0 ms</strong>
+          </div>
+        </div>
+        <div class="telemetry-arrow">→</div>
+        <div class="telemetry-step">
+          <span class="step-num">02</span>
+          <div>
+            <span class="step-name">Validador SQL/Plan</span>
+            <strong id="t-validate">0.0 ms</strong>
+          </div>
+        </div>
+        <div class="telemetry-arrow">→</div>
+        <div class="telemetry-step">
+          <span class="step-num">03</span>
+          <div>
+            <span class="step-name">Execução SQLite</span>
+            <strong id="t-execute">0.0 ms</strong>
+          </div>
+        </div>
+        <div class="telemetry-arrow">→</div>
+        <div class="telemetry-step">
+          <span class="step-num">04</span>
+          <div>
+            <span class="step-name">Pandas ETL</span>
+            <strong id="t-transform">0.0 ms</strong>
+          </div>
+        </div>
+        <div class="telemetry-arrow">→</div>
+        <div class="telemetry-step">
+          <span class="step-num">05</span>
+          <div>
+            <span class="step-name">Matplotlib PNG</span>
+            <strong id="t-chart">0.0 ms</strong>
+          </div>
+        </div>
+        <div class="telemetry-total">
+          <span>Total End-to-End</span>
+          <strong id="t-total">0.0 ms</strong>
+        </div>
+      </div>
+
+      <div id="kpi-grid" class="kpi-grid"></div>
+
+      <div class="workspace-grid">
+        <div class="glass-card chart-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">MATPLOTLIB AUTO-VISUALIZATION</span>
+              <h2 id="chart-card-title">Gráfico Analítico</h2>
+            </div>
+            <div class="card-actions">
+              <span id="chart-type-badge" class="badge badge-cyan">auto</span>
+              <button id="download-chart-btn" type="button" class="btn-ghost" title="Baixar gráfico em alta resolução">
+                ⬇ PNG
+              </button>
+            </div>
+          </div>
+
+          <div id="chart-viewport" class="chart-viewport">
+            <div class="empty-placeholder">Executando pipeline analítico...</div>
+          </div>
+
+          <div id="insights-box" class="insights-box hidden">
+            <div class="insights-title">✦ Insights Estatísticos Extraídos via Pandas</div>
+            <ul id="insights-list"></ul>
+          </div>
+        </div>
+
+        <div class="glass-card sql-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">VALIDATED QUERY &amp; EXECUTION PLAN</span>
+              <h2>SQL Sintetizado</h2>
+            </div>
+            <div class="card-actions">
+              <button id="copy-sql-btn" type="button" class="btn-ghost">Copiar SQL</button>
+              <button id="open-in-sandbox-btn" type="button" class="btn-ghost">Editar SQL ↗</button>
+            </div>
+          </div>
+
+          <div class="meta-pills" id="sql-meta-pills"></div>
+
+          <pre class="code-block"><code id="generated-sql-code">-- Aguardando consulta...</code></pre>
+
+          <div class="plan-section">
+            <div class="plan-title">
+              <span>🛡️ Pré-Validação &amp; EXPLAIN QUERY PLAN</span>
+              <span id="validation-badge" class="badge badge-emerald">VALIDADO</span>
+            </div>
+            <ul id="query-plan-list" class="plan-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card table-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">PANDAS TRANSFORMED DATAFRAME</span>
+            <h2> Dataset Resultante <span id="table-row-count" class="badge badge-violet">0 linhas</span></h2>
+          </div>
+          <div class="card-actions">
+            <button id="export-csv-btn" type="button" class="btn-ghost">⬇ Exportar CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="results-table" class="data-table">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CONTROLLED BENCHMARK ==================== -->
+    <section id="tab-benchmark" class="tab-panel">
+      <div class="glass-card command-card">
+        <div class="benchmark-header">
+          <div>
+            <span class="eyebrow">CONTROLLED EVALUATION SUITE</span>
+            <h1>Benchmark de Acurácia (EX), Latência (p50/p95) &amp; Consistência</h1>
+            <p>Avaliação sistemática contra 16 consultas Gold-SQL em 3 níveis de complexidade (Básico, Intermediário e Multi-JOIN Avançado) com hash SHA-256 determinístico.</p>
+          </div>
+          <div class="benchmark-controls">
+            <select id="bench-iterations" class="control-select">
+              <option value="3">3 Runs / Caso (48 execuções)</option>
+              <option value="5" selected>5 Runs / Caso (80 execuções)</option>
+              <option value="10">10 Runs / Caso (160 execuções)</option>
+            </select>
+            <button id="run-benchmark-btn" type="button" class="btn-primary">
+              <span>▶ Executar Benchmark</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bench-kpi-grid" class="kpi-grid bench-kpis"></div>
+
+      <div id="bench-results-area" class="hidden">
+        <div class="workspace-grid bench-grid">
+          <div class="glass-card">
+            <div class="card-header">
+              <div>
+                <span class="eyebrow">MATPLOTLIB TELEMETRY PLOT</span>
+                <h2>Distribuição p50/p95 &amp; Acurácia por Complexidade</h2>
+              </div>
+            </div>
+            <div id="bench-chart-viewport" class="chart-viewport"></div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header">
+              <div>
+                <span class="eyebrow">TIER BREAKDOWN</span>
+                <h2>Métricas por Camada Analítica</h2>
+              </div>
+            </div>
+            <div id="bench-tiers-container" class="tiers-stack"></div>
+          </div>
+        </div>
+
+        <div class="glass-card table-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">GROUND-TRUTH AUDIT LOG</span>
+              <h2>Relatório Individual de Casos (Gold-SQL vs Pipeline)</h2>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="bench-cases-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Complexidade</th>
+                  <th>Consulta Natural</th>
+                  <th>SQL Válido</th>
+                  <th>Match EX</th>
+                  <th>Consistência</th>
+                  <th>p50 (ms)</th>
+                  <th>p95 (ms)</th>
+                  <th>Hash SHA-256</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SCHEMA & SQL SANDBOX ==================== -->
+    <section id="tab-sandbox" class="tab-panel">
+      <div class="workspace-grid">
+        <div class="glass-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">DIRECT SQL SANDBOX &amp; SECURITY GUARD</span>
+              <h2>Console SQL Read-Only</h2>
+            </div>
+            <button id="run-direct-sql-btn" type="button" class="btn-primary">Executar SQL</button>
+          </div>
+          <p class="muted-note">
+            Teste consultas analíticas customizadas (<code>SELECT</code> / <code>WITH</code>) ou valide o bloqueio ativo contra comandos destrutivos e SQL Injection:
+          </p>
+          <div class="chips-container sandbox-presets">
+            <button type="button" class="chip" data-sql-preset="cte">✓ CTE Ranking Regional (WITH)</button>
+            <button type="button" class="chip chip-danger" data-sql-preset="drop">✕ Testar Bloqueio DROP TABLE</button>
+            <button type="button" class="chip chip-danger" data-sql-preset="inject">✕ Testar Bloqueio Stacked Injection</button>
+            <button type="button" class="chip chip-danger" data-sql-preset="badcol">✕ Testar Coluna Inexistente</button>
+          </div>
+          <textarea id="direct-sql-textarea" class="sql-editor" rows="10" spellcheck="false"></textarea>
+          <div id="sandbox-feedback" class="sandbox-feedback hidden"></div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">RELATIONAL DATA MODEL</span>
+              <h2> Catálogo de Tabelas SQLite</h2>
+            </div>
+          </div>
+          <div id="schema-tables-grid" class="schema-grid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>SQLPulse Analytics Pipeline • Python, SQL, Pandas &amp; Matplotlib</span>
+      <span>Validação AST/Plan Read-Only &amp; Benchmarks Controlados (EX, p50/p95, Consistência)</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
